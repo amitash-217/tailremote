@@ -1,6 +1,7 @@
 #pragma once
 #include "media/CapturePolicy.h"
 #include "Loopback.h"
+#include "Voice.h"
 #include "RtcMedia.h"
 #include <tailrtc.h>
 #include <atomic>
@@ -81,6 +82,7 @@ private:
     CaptureFitPolicy fitPolicy_{};
     std::unique_ptr<VideoPipeline> video_;
     Loopback loopback_;
+    Voice voice_;
 
     int fps_, maxBitrate_, startBitrate_;
     std::atomic_bool offered_{false};

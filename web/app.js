@@ -3,6 +3,7 @@ import { viewerMatchTarget } from './display-mode.js';
 import { installDisplaySwitcher } from './display-switcher.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
+import { createVoice, voiceSupported } from './voice.js';
 import { installTransfer } from './transfer.js';
 import { installPanels } from './panels.js';
 import {
@@ -191,6 +192,42 @@ function startViewer() {
     $('sound').setAttribute('aria-pressed', String(active));
     $('sound').title = active ? t('toolbar.mute') : t('toolbar.unmute');
   }
+
+  const voice = createVoice();
+  const micBtn = $('mic');
+  function refreshMic() {
+    const on = !voice.muted;
+    micBtn.setAttribute('aria-pressed', String(on));
+    micBtn.title = !voiceSupported() ? t('toolbar.micUnavailable') : on ? t('toolbar.micMute') : t('toolbar.micUnmute');
+  }
+  micBtn.disabled = !voiceSupported();
+  refreshMic();
+  micBtn.onclick = async () => {
+    const session = current;
+    if (!session?.id || !voiceSupported()) return;
+    if (!voice.muted) {
+      voice.mute();
+      refreshMic();
+      restoreStageFocus(micBtn);
+      return;
+    }
+    micBtn.disabled = true;
+    try {
+      await voice.unmute(session);
+      session.onVoice = voice.play;
+      session.onClose = () => {
+        voice.release();
+        refreshMic();
+      };
+    } catch (error) {
+      voice.release();
+      micBtn.title = error?.message || t('toolbar.micUnavailable');
+    } finally {
+      micBtn.disabled = !voiceSupported();
+      if (!voice.muted) refreshMic();
+      restoreStageFocus(micBtn);
+    }
+  };
 
   $('sound').onclick = async () => {
     const session = current;

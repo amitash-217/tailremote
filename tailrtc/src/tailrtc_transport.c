@@ -736,3 +736,25 @@ int tailrtc_send_datachannel(tailrtc_t *rtc, const char *utf8, size_t len)
     }
     return rc;
 }
+
+int tailrtc_send_datachannel_binary(tailrtc_t *rtc, const uint8_t *data, size_t len)
+{
+    if (!rtc || !rtc->sctp || (!data && len > 0)) {
+        return -1;
+    }
+    uint32_t effective_max = atomic_load_explicit(&rtc->peer_max_dc_msg_size, memory_order_acquire);
+    if (effective_max == 0u || effective_max > TAILRTC_SCTP_MAX_MSG_SIZE) {
+        effective_max = TAILRTC_SCTP_MAX_MSG_SIZE;
+    }
+    if (len > effective_max) {
+        return -1;
+    }
+    if (!atomic_load_explicit(&rtc->connected, memory_order_acquire)) {
+        return -2;
+    }
+    int rc = tailrtc_sctp_enqueue_binary(rtc->sctp, data, len);
+    if (rc == 0) {
+        tailrtc_wake_io_thread(rtc);
+    }
+    return rc;
+}

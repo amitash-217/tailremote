@@ -480,7 +480,7 @@ void tailrtc_sctp_tick(tailrtc_sctp_t *sctp, uint64_t now_ms)
     sctp_flush_tx(sctp, now_ms);
 }
 
-int tailrtc_sctp_enqueue_text(tailrtc_sctp_t *sctp, const char *utf8, size_t len)
+static int sctp_enqueue_msg(tailrtc_sctp_t *sctp, const char *utf8, size_t len, int binary)
 {
     if (!sctp || (!utf8 && len > 0) || len > TAILRTC_SCTP_MAX_MSG_SIZE) {
         return -1;
@@ -513,11 +513,22 @@ int tailrtc_sctp_enqueue_text(tailrtc_sctp_t *sctp, const char *utf8, size_t len
     sctp_tx_msg_desc_t *d = &sctp->tx_msgs[sctp->tx_msg_head % SCTP_TX_MSG_RING_CAP];
     d->buf_offset = bpos;
     d->len = (uint32_t)len;
-    d->ppid = (len == 0u) ? SCTP_PPID_STRING_EMPTY : SCTP_PPID_STRING;
+    d->ppid = binary ? ((len == 0u) ? SCTP_PPID_BINARY_EMPTY : SCTP_PPID_BINARY)
+                     : ((len == 0u) ? SCTP_PPID_STRING_EMPTY : SCTP_PPID_STRING);
     d->stream_id = sid;
     sctp->tx_msg_head++;
     tailrtc_mutex_unlock(&sctp->tx_msg_lock);
     return 0;
+}
+
+int tailrtc_sctp_enqueue_text(tailrtc_sctp_t *sctp, const char *utf8, size_t len)
+{
+    return sctp_enqueue_msg(sctp, utf8, len, 0);
+}
+
+int tailrtc_sctp_enqueue_binary(tailrtc_sctp_t *sctp, const uint8_t *data, size_t len)
+{
+    return sctp_enqueue_msg(sctp, (const char *)data, len, 1);
 }
 
 int tailrtc_sctp_send_message(tailrtc_sctp_t *sctp,

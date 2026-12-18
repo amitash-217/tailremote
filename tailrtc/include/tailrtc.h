@@ -139,6 +139,9 @@ int tailrtc_renegotiate_offer(tailrtc_t *rtc,
  */
 int tailrtc_send_datachannel(tailrtc_t *rtc, const char *utf8, size_t len);
 
+/* Same as tailrtc_send_datachannel but sent as a binary (PPID 53) message. */
+int tailrtc_send_datachannel_binary(tailrtc_t *rtc, const uint8_t *data, size_t len);
+
 /*
  * Enqueues an encoded Opus audio packet into the priority audio ring (zero malloc,
  * bypasses video pacer) for immediate SRTP transmission on the I/O thread. Thread-safe.

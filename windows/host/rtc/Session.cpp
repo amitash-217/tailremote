@@ -1,5 +1,9 @@
 #include "Session.h"
+#include <cstring>
+#include <vector>
 #include "Json.h"
+#include <cstring>
+#include <vector>
 #include "Service.h"
 #include "TailHTTP.h"
 #include <objbase.h>
@@ -79,6 +83,7 @@ Session::~Session() {
     const bool hadTransport = (transport_ != nullptr);
     if (hadTransport) http::globalTransferPacer().sessionEnded();
     loopback_.stop();
+    voice_.stop();
     std::unique_ptr<VideoPipeline> videoToStop;
     {
         std::lock_guard lock(videoMutex_);
@@ -137,8 +142,27 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
     auto* self = static_cast<Session*>(ud);
     if (!data || len == 0) return;
     self->peerEventCount_.fetch_add(1, std::memory_order_relaxed);
+    if (data[0] == 0xA1 && len > 2) {
+        self->voice_.push(data + 2, len - 2);
+        return;
+    }
     if (data[0] != '{') {
         std::string_view msg(reinterpret_cast<const char*>(data), len);
+        if (msg == "voice-on") {
+            self->voice_.start([self](const int16_t* samples, size_t count) {
+                if (!self->transport_ || !self->dcOpen_.load(std::memory_order_acquire)) return;
+                std::vector<uint8_t> frame(2 + count * 2);
+                frame[0] = 0xA1;
+                frame[1] = 1;
+                std::memcpy(frame.data() + 2, samples, count * 2);
+                tailrtc_send_datachannel_binary(self->transport_, frame.data(), frame.size());
+            });
+            return;
+        }
+        if (msg == "voice-off") {
+            self->voice_.stop();
+            return;
+        }
         if (msg == "request-keyframe") {
             const uint64_t now = GetTickCount64();
             uint64_t prev = self->lastKeyframeReqMs_.load(std::memory_order_relaxed);

@@ -283,6 +283,7 @@ export function initSession({
     if (session === current) {
       getTransfer?.()?.resetSession?.();
     }
+    session.onClose?.();
     session.pc.close();
     if (session.id) {
       const path = '/api/sessions/' + encodeURIComponent(session.id);
@@ -362,6 +363,7 @@ export function initSession({
       if (!window.RTCPeerConnection) throw new Error(t('conn.noWebRTC'));
       const pc = new RTCPeerConnection({ iceServers: [] });
       const channel = pc.createDataChannel('ctl');
+      channel.binaryType = 'arraybuffer';
       const session = {
         pc,
         sendRaw: (text) => {
@@ -370,6 +372,12 @@ export function initSession({
           return true;
         },
         audio: prefs.audio,
+        sendBinary: (buf, maxBuffered = Infinity) => {
+          if (channel.readyState !== 'open' || channel.bufferedAmount > maxBuffered) return false;
+          channel.send(buf);
+          return true;
+        },
+        onVoice: null,
         id: null,
       };
       current = session;
@@ -383,6 +391,7 @@ export function initSession({
         ++version;
         current = null;
               getTransfer?.()?.resetSession?.();
+        session.onClose?.();
         session.pc.close();
         video.srcObject = null;
         resetRemoteCursor();
@@ -390,6 +399,10 @@ export function initSession({
       };
       channel.onmessage = async ({ data }) => {
         if (session !== current) return;
+        if (data instanceof ArrayBuffer) {
+          if (data.byteLength > 2 && new Uint8Array(data, 0, 1)[0] === 0xa1) session.onVoice?.(data);
+          return;
+        }
         if (typeof data === 'string' && data.startsWith('{')) {
           try {
             const msg = JSON.parse(data);

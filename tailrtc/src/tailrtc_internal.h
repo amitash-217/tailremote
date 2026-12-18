@@ -409,6 +409,7 @@ void tailrtc_sctp_tick(tailrtc_sctp_t *sctp, uint64_t now_ms);
 
 /* Thread-safe enqueue for user UTF-8 string messages (drains on I/O thread). */
 int tailrtc_sctp_enqueue_text(tailrtc_sctp_t *sctp, const char *utf8, size_t len);
+int tailrtc_sctp_enqueue_binary(tailrtc_sctp_t *sctp, const uint8_t *data, size_t len);
 
 /* Direct I/O-thread send of a message on a specific stream/PPID (used for DCEP & tests). */
 int tailrtc_sctp_send_message(tailrtc_sctp_t *sctp,
