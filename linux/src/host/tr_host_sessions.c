@@ -282,9 +282,6 @@ void tr_host_handle_session_routes(tr_host_t *host, tailhttp_conn_t *conn,
             tr_capture_destroy(old_cap);
         }
         snprintf(s->display_id, sizeof(s->display_id), "%s", disp_id);
-        if (s->input) {
-            tr_input_set_output(s->input, s->display_id);
-        }
         tr_capture_t *new_cap = tr_host_create_capture(s);
         int crc = new_cap ? tr_capture_start(new_cap) : -1;
         if (crc == 0) {
@@ -405,12 +402,6 @@ void tr_host_handle_displays(tr_host_t *host, tailhttp_conn_t *conn, const tailh
         snprintf(host->headless_name, sizeof(host->headless_name), "%s", out_name);
         host->dynamic_headless = true;
         host->vdisp_lease_until_ms = tr_host_now_ms() + TR_VDISP_CREATE_LEASE_MS;
-        for (int i = 0; i < TR_MAX_SESSIONS; ++i) {
-            tr_session_t *s = host->sessions[i];
-            if (s && s->input && strcmp(s->display_id, out_name) == 0) {
-                tr_input_set_output(s->input, s->display_id);
-            }
-        }
         bool need_wake = tr_host_update_idle_state_locked(host);
         pthread_mutex_unlock(&host->mu);
         pthread_mutex_unlock(&host->vdisp_mu);
@@ -488,12 +479,6 @@ void tr_host_handle_displays(tr_host_t *host, tailhttp_conn_t *conn, const tailh
             snprintf(host->headless_name, sizeof(host->headless_name), "%s", out_name);
             host->dynamic_headless = true;
             host->vdisp_lease_until_ms = tr_host_now_ms() + TR_VDISP_CREATE_LEASE_MS;
-            for (int i = 0; i < TR_MAX_SESSIONS; ++i) {
-                tr_session_t *s = host->sessions[i];
-                if (s && s->input && strcmp(s->display_id, out_name) == 0) {
-                    tr_input_set_output(s->input, s->display_id);
-                }
-            }
             bool need_wake = tr_host_update_idle_state_locked(host);
             pthread_mutex_unlock(&host->mu);
             pthread_mutex_unlock(&host->vdisp_mu);

@@ -3,9 +3,7 @@ import { viewerMatchTarget } from './display-mode.js';
 import { installDisplaySwitcher } from './display-switcher.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
-import { installInput } from './input.js';
 import { installTransfer } from './transfer.js';
-import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
 import {
   $,
@@ -92,7 +90,7 @@ function startViewer() {
   const stage = $('stage');
   const toolbar = $('toolbar');
   const panel = $('panel');
-  let host, display, prefs, input, panels, transfer, displaySwitcher;
+  let host, display, prefs, panels, transfer, displaySwitcher;
   let hideTimer;
   let viewerHz = 60;
   let selectionGeneration = 0;
@@ -423,7 +421,6 @@ function startViewer() {
     $('displayButton').title = t('toolbar.displayTitle');
     displaySwitcher?.refresh();
     refreshBadges();
-    refreshTouchMode();
     refreshSound();
     resetWeakNetworkDetector();
     refreshHud();
@@ -535,7 +532,6 @@ function startViewer() {
       }
     },
     onDisplayChange: createDisplayConfigHandler,
-    getInput: () => input,
     getTransfer: () => transfer,
   });
 
@@ -604,26 +600,12 @@ function startViewer() {
     getHostName: () => host?.name || 'host',
     restoreStageFocus,
   });
-  input = installInput({
-    zoom,
-    touchViewer,
-    stage,
-    touchCursor: $('touchCursor'),
-    softKeyboard: $('softKeyboard'),
-    mode: () => prefs?.touch || 'trackpad',
-    getHost,
-    send: (data) => current?.sendInput(data) ?? false,
-    cancelPending: () => current?.sendInput.cancelPending?.(),
-    onBeforePaste: transfer.syncClipboardBeforePaste,
-    onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
-  });
   panels = installPanels({
     panel,
     toolbar,
     zoom,
     touchViewer,
     phoneViewer,
-    input,
     getHost,
     setHost: (next) => {
       host = next;
@@ -664,16 +646,6 @@ function startViewer() {
     onClosePanel: () => panels.closePanel(),
     restoreStageFocus,
     getMoreLabel: () => t('toolbar.displayTitle'),
-  });
-  const { refreshTouchMode } = installMobileUI({
-    touchViewer,
-    zoom,
-    input,
-    getHost,
-    getPrefs,
-    save,
-    closePanel: panels.closePanel,
-    restoreStageFocus,
   });
 
   window.addEventListener('popstate', load);

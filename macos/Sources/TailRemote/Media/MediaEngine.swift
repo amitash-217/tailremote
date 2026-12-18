@@ -355,7 +355,6 @@ private final class ActiveSession {
     private(set) var displayID: CGDirectDisplayID
     let viewer: TSAccess.Node?
     let direct: Bool
-    private let controls: PlatformInputSession
 
     var didFinish: (() -> Void)?
     var didCaptureStop: (() -> Void)?
@@ -376,12 +375,10 @@ private final class ActiveSession {
         self.displayID = displayID
         self.viewer = viewer
         self.direct = direct
-        self.controls = PlatformInputSession(display: displayID)
     }
 
     func setDisplay(_ newDisplayID: CGDirectDisplayID) {
         displayID = newDisplayID
-        controls.setDisplay(newDisplayID)
     }
 
     func serializedSwitch<T>(_ body: @escaping @MainActor () async throws -> T) async throws -> T {
@@ -538,14 +535,10 @@ private final class ActiveSession {
         }
         transport.onDataChannelMessage = { [weak self] data in
             guard let self, !self.closed else { return }
-            if let first = data.first, first >= 0x01 && first <= 0x06 {
-                self.controls.handle(data)
-            } else if data == Self.pictureReady {
+            if data == Self.pictureReady {
                 self.capture.viewerHasPicture()
             } else if data == Self.requestKeyframe {
                 self.capture.requestKeyframe()
-            } else {
-                self.controls.handle(data)
             }
         }
     }
@@ -564,7 +557,6 @@ private final class ActiveSession {
         prepareTask = nil
         cursorTask?.cancel()
         cursorTask = nil
-        controls.releaseHeld()
         capture.stop()
         transport.close()
         let stream = capture.detachStream()

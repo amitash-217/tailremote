@@ -52,7 +52,6 @@ final class HubViewController: NSViewController {
     private var lastFooterLanguageCode: String?
     private var lastFooterAppVersion: String?
     private let displayErrorLabel = HubTheme.makeLabel("", size: 12, color: .systemRed)
-    private let remoteUnlockCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
 
     private var observers: [NSObjectProtocol] = []
@@ -197,7 +196,7 @@ final class HubViewController: NSViewController {
 
         displayErrorLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        for (cb, action) in [(remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))), (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))] {
+        for (cb, action) in [(launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))] {
             cb.target = self
             cb.action = action
             cb.translatesAutoresizingMaskIntoConstraints = false
@@ -208,7 +207,6 @@ final class HubViewController: NSViewController {
             footerUpdateBox,
             displayErrorLabel,
             HubTheme.makeSpacer(),
-            remoteUnlockCheckbox,
             launchAtLoginCheckbox
         ], orientation: .horizontal, alignment: .centerY, spacing: 12)
         footerBar.addSubview(footerStack)
@@ -352,9 +350,6 @@ final class HubViewController: NSViewController {
             .font: NSFont.systemFont(ofSize: 12.5),
             .foregroundColor: NSColor.secondaryLabelColor
         ]
-        remoteUnlockCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.remoteUnlock"), attributes: checkboxAttrs)
-        remoteUnlockCheckbox.state = state.lockScreenAccess ? .on : .off
-        remoteUnlockCheckbox.toolTip = lang.t("footer.remoteUnlockHelp")
 
         launchAtLoginCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.launchAtLogin"), attributes: checkboxAttrs)
         launchAtLoginCheckbox.state = state.launchAtLogin ? .on : .off
@@ -565,12 +560,6 @@ final class HubViewController: NSViewController {
         ]
         let prefix = map[AppLanguage.shared.resolvedCode] ?? ""
         return URL(string: "https://tailremote.com\(prefix)/docs#troubleshooting")!
-    }
-
-    @objc private func toggleRemoteUnlock(_ sender: NSButton) {
-        let desired = sender.state == .on
-        render(model.makeState(), force: true)
-        model.setLockScreenAccess(desired)
     }
 
     @objc private func toggleLaunchAtLogin(_ sender: NSButton) {

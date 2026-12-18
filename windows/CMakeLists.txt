@@ -79,7 +79,6 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc" "${CMAKE_CURRENT_BINAR
 
 add_library(rtc STATIC
   host/json/Json.cpp
-  host/rtc/Input.cpp
   host/rtc/RtcMedia.cpp
   host/rtc/Session.cpp
   host/rtc/Loopback.cpp
@@ -251,15 +250,6 @@ if(TAILREMOTE_BUILD_TESTS)
   target_link_libraries(test_direct_network PRIVATE host)
   add_test(NAME test_direct_network COMMAND test_direct_network)
 
-  add_executable(test_input tests/test_input.cpp host/rtc/Input.cpp host/json/Json.cpp $<TARGET_OBJECTS:noeh_stubs>)
-  target_include_directories(test_input PRIVATE host host/json)
-  target_compile_definitions(test_input PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0A00)
-  if(MSVC)
-    target_link_options(test_input PRIVATE $<$<NOT:$<CONFIG:Debug>>:/NODEFAULTLIB:libucrt.lib>)
-  endif()
-  target_link_libraries(test_input PRIVATE $<$<NOT:$<CONFIG:Debug>>:ucrt.lib> user32)
-  add_test(NAME test_input COMMAND test_input)
-
   add_executable(test_virtual_display_mode tests/test_virtual_display_mode.cpp)
   target_include_directories(test_virtual_display_mode PRIVATE host)
   add_test(NAME test_virtual_display_mode COMMAND test_virtual_display_mode)
@@ -277,7 +267,7 @@ if(TAILREMOTE_BUILD_TESTS)
   add_test(NAME test_setup_error COMMAND test_setup_error)
 
   if(MSVC)
-    foreach(_tv_test test_json test_i18n test_capture_fit test_software_fallback test_software_pipeline test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_input test_virtual_display_mode test_tailnet_serve test_browser_select test_setup_error)
+    foreach(_tv_test test_json test_i18n test_capture_fit test_software_fallback test_software_pipeline test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_virtual_display_mode test_tailnet_serve test_browser_select test_setup_error)
       target_compile_options(${_tv_test} PRIVATE /utf-8)
     endforeach()
   endif()

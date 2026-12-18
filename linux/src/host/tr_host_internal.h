@@ -57,7 +57,6 @@ typedef struct tr_session {
     tr_capture_t *cap;
     tr_encoder_t *enc;
     tr_audio_t *audio;
-    tr_input_t *input;
 
     pthread_mutex_t media_mu;
     atomic_bool force_idr;
@@ -76,7 +75,6 @@ typedef struct tr_session {
     char last_error[128];
     int64_t first_video_pts_us;
     int64_t first_audio_pts_us;
-    uint32_t last_pointer_seq;
 } tr_session_t;
 
 struct tr_host {

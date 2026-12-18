@@ -41,7 +41,7 @@ bool Rtc::ensureHevcSupported() {
 }
 
 Session::Session(Rtc& rtc, Display display, int fps, int maxBitrate, bool showCursor)
-    : rtc_(rtc), display_(std::move(display)), input_(display_.bounds),
+    : rtc_(rtc), display_(std::move(display)),
       fps_(fps), maxBitrate_(maxBitrate), maxBitrateAtomic_(maxBitrate),
       lastTargetBitrate_(std::min(4000000, std::max(300000, maxBitrate))),
       displayId_(display_.id) {
@@ -89,7 +89,6 @@ Session::~Session() {
         tailrtc_destroy(transport_);
         transport_ = nullptr;
     }
-    input_.release();
     if (timerPeriodActive_) {
         timeEndPeriod(1);
         timerPeriodActive_ = false;
@@ -139,10 +138,6 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
     if (!data || len == 0) return;
     self->peerEventCount_.fetch_add(1, std::memory_order_relaxed);
     if (data[0] != '{') {
-        if (data[0] >= 0x01 && data[0] <= 0x06) {
-            self->input_.receiveBinary(data, len);
-            return;
-        }
         std::string_view msg(reinterpret_cast<const char*>(data), len);
         if (msg == "request-keyframe") {
             const uint64_t now = GetTickCount64();
@@ -159,26 +154,6 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
         }
         return;
     }
-    std::string_view msg(reinterpret_cast<const char*>(data), len);
-    if (msg.find("\"sas\"") != std::string_view::npos) {
-        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "sas") {
-            const uint64_t now = GetTickCount64();
-            uint64_t prev = self->lastSasReqMs_.load(std::memory_order_relaxed);
-            while (prev == 0 || (now >= prev && (now - prev) >= 500ULL)) {
-                const uint64_t next = now == 0 ? 1ULL : now;
-                if (self->lastSasReqMs_.compare_exchange_weak(
-                        prev, next, std::memory_order_acq_rel, std::memory_order_relaxed)) {
-                    self->input_.release();
-                    const bool ok = triggerRemoteSas();
-                    self->sendMessage(ok ? R"({"type":"sas-result","ok":true})"
-                                         : R"({"type":"sas-result","ok":false})");
-                    break;
-                }
-            }
-            return;
-        }
-    }
-    self->input_.receive(msg);
 }
 
 void Session::startVideoLocked(VideoCodec codec, H264Profile h264Profile, CaptureFitPolicy fitPolicy) {
@@ -200,7 +175,7 @@ void Session::startVideoLocked(VideoCodec codec, H264Profile h264Profile, Captur
             vf.is_keyframe = p.key ? 1 : 0;
             tailrtc_send_video_frame_ex(transport_, &vf);
         },
-        [this](RECT b) { input_.setBounds(b); },
+        [](RECT) {},
         [this] { closed_.store(true, std::memory_order_release); },
         [this](bool embedded) {
             sendMessage(embedded ? R"({"type":"cursor-embedded","embedded":true})"
@@ -413,7 +388,6 @@ bool Session::switchDisplay(Display display, std::optional<int> fps, std::option
         std::lock_guard dlock(displayIdMutex_);
         displayId_ = display_.id;
     }
-    input_.setBounds(display_.bounds);
     return true;
 }
 

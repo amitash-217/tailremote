@@ -14,7 +14,6 @@ struct HubState: Equatable {
     let screenRecording: Bool
     let accessibility: Bool
     let launchAtLogin: Bool
-    let lockScreenAccess: Bool
     let connections: Int
     let peers: [DesktopPeer]
     let incomingPeerIDs: Set<String>
@@ -87,9 +86,6 @@ final class HubViewModel {
     }
     var launchAtLogin = false {
         didSet { if launchAtLogin != oldValue { notifyChange() } }
-    }
-    var lockScreenAccess = false {
-        didSet { if lockScreenAccess != oldValue { notifyChange() } }
     }
     var connections = 0 {
         didSet { if connections != oldValue { notifyChange() } }
@@ -225,7 +221,6 @@ final class HubViewModel {
             screenRecording: screenRecording,
             accessibility: accessibility,
             launchAtLogin: launchAtLogin,
-            lockScreenAccess: lockScreenAccess,
             connections: connections,
             peers: peers,
             incomingPeerIDs: incoming,
@@ -278,7 +273,6 @@ final class HubViewModel {
             screenRecording = perms["screen"] ?? false
             accessibility = perms["control"] ?? false
             launchAtLogin = SMAppService.mainApp.status == .enabled
-            lockScreenAccess = PrivilegedDaemonService.isEnabled
             let prevConnections = connections
             connections = host.media.sessionCount
             if prevConnections == 0 && connections > 0 {
@@ -537,18 +531,6 @@ final class HubViewModel {
                 else { try await SMAppService.mainApp.unregister() }
             } catch {
                 NSLog("TailRemote login item: %@", error.localizedDescription)
-            }
-            self.refreshLocal()
-        }
-    }
-
-    func setLockScreenAccess(_ enabled: Bool) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            do {
-                try PrivilegedDaemonService.setEnabled(enabled)
-            } catch {
-                NSLog("TailRemote daemon: %@", error.localizedDescription)
             }
             self.refreshLocal()
         }

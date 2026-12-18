@@ -2,7 +2,6 @@ import { createJitterBufferController, setViewerOffer, supportsEfficientHEVC } f
 import { api } from './api.js';
 import { resolveOfferMaxSize } from './display-mode.js';
 import { t } from './i18n.js';
-import { inputSender } from './input.js';
 import {
   $,
   clearCompletedUpdateVersion,
@@ -192,7 +191,6 @@ export function initSession({
   scheduleHide,
   onFirstFrame,
   onDisplayChange,
-  getInput,
   getTransfer,
 }) {
   const video = $('screen');
@@ -282,9 +280,7 @@ export function initSession({
     if (!session) return;
     session.stopJb?.();
     clearFirstFrameWatchdog(session, false);
-    session.sendInput?.cancelPending?.();
     if (session === current) {
-      getInput().releaseAll();
       getTransfer?.()?.resetSession?.();
     }
     session.pc.close();
@@ -365,11 +361,9 @@ export function initSession({
     try {
       if (!window.RTCPeerConnection) throw new Error(t('conn.noWebRTC'));
       const pc = new RTCPeerConnection({ iceServers: [] });
-      const channel = pc.createDataChannel('input');
-      const mouseChannel = pc.createDataChannel('mouse', { ordered: false, maxRetransmits: 0 });
+      const channel = pc.createDataChannel('ctl');
       const session = {
         pc,
-        sendInput: inputSender(channel, mouseChannel),
         sendRaw: (text) => {
           if (channel.readyState !== 'open') return false;
           channel.send(text);
@@ -388,9 +382,7 @@ export function initSession({
         clearFirstFrameWatchdog(session, true);
         ++version;
         current = null;
-        session.sendInput?.cancelPending?.();
-        getInput().releaseAll();
-        getTransfer?.()?.resetSession?.();
+              getTransfer?.()?.resetSession?.();
         session.pc.close();
         video.srcObject = null;
         resetRemoteCursor();

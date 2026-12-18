@@ -78,7 +78,6 @@ export function installPanels({
   zoom,
   touchViewer,
   phoneViewer = false,
-  input,
   getHost,
   setHost,
   getDisplay,
@@ -185,7 +184,6 @@ export function installPanels({
     }
     if (activeTrigger) activeTrigger.setAttribute('aria-expanded', 'false');
     clearInterval(statTimer);
-    input.releaseAll();
     disposeModes();
     syncDataSaverUi = null;
     syncOpenDisplayPanel = null;
@@ -551,15 +549,6 @@ export function installPanels({
         refreshHud();
       },
     );
-    if (getHost()?.platform === 'windows') {
-      const cadBtn = el('button', t('panel.sendCad'), 'panelActionBtn');
-      cadBtn.type = 'button';
-      cadBtn.onclick = () => {
-        input?.sendSas?.();
-        closePanel();
-      };
-      content.append(cadBtn);
-    }
     const details = el('details');
     const summary = el('summary', t('panel.advanced'));
     details.append(summary);
