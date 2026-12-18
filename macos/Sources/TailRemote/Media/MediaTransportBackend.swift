@@ -79,6 +79,7 @@ protocol MediaTransportSession: AnyObject {
     @MainActor func renegotiateAudio(offerSDP: String) async throws -> String?
     @MainActor func updateStream(maxBitrateMbps: Int?, updateBitrate: Bool, fps: Int?) -> Bool
     @MainActor @discardableResult func sendDataChannelText(_ text: String) -> Bool
+    @MainActor @discardableResult func sendDataChannelBinary(_ data: Data) -> Bool
     @MainActor func snapshot() async -> MediaTransportSessionSnapshot
     @MainActor func stats(includeExtended: Bool) async -> [String: Any]
     @MainActor func close()

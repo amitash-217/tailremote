@@ -621,6 +621,16 @@ final class TailRTCSession: MediaTransportSession {
 
     @MainActor
     @discardableResult
+    func sendDataChannelBinary(_ data: Data) -> Bool {
+        guard !closed, let activeRTC = rtc, !data.isEmpty else { return false }
+        return data.withUnsafeBytes { raw in
+            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return false }
+            return tailrtc_send_datachannel_binary(activeRTC, base, raw.count) == 0
+        }
+    }
+
+    @MainActor
+    @discardableResult
     func sendDataChannelText(_ text: String) -> Bool {
         guard !closed, let activeRTC = rtc else { return false }
         let utf8 = Array(text.utf8)

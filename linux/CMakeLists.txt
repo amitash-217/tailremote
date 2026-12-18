@@ -130,6 +130,7 @@ set(TR_LINUX_SOURCES
   src/tr_drop_target_hypr.c
   src/tr_drop_target_geometry.c
   src/tr_audio_pipewire.c
+  src/tr_voice_pipewire.c
   src/tr_omarchy.c
   src/panel/tr_panel_state.c
   src/panel/tr_panel_peers.c

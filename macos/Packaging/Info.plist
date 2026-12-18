@@ -26,6 +26,8 @@
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
     <string>TailRemote connects your browser to this Mac over your Tailscale network.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>TailRemote uses the microphone for two-way voice when a viewer unmutes their mic.</string>
     <key>NSAudioCaptureUsageDescription</key>
     <string>Stream this Mac’s system audio when the viewer turns sound on.</string>
 </dict>

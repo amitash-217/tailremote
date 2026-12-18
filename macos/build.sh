@@ -109,7 +109,7 @@ else
     fi
     identity=${identity:--}
 fi
-sign_flags=(--force --sign "$identity")
+sign_flags=(--force --sign "$identity" --entitlements "$(dirname "$0")/Packaging/TailRemote.entitlements")
 if [[ "${HARDENED_RUNTIME:-0}" == "1" ]]; then
     sign_flags+=(--options runtime --timestamp)
 elif [[ "$identity" == "Developer ID Application:"* ]]; then

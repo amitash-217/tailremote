@@ -347,6 +347,8 @@ final class MediaEngine {
 
 @MainActor
 private final class ActiveSession {
+    private static let voiceOn = "voice-on".data(using: .utf8)!
+    private static let voiceOff = "voice-off".data(using: .utf8)!
     private static let pictureReady = "video-ready".data(using: .utf8)!
     private static let requestKeyframe = "request-keyframe".data(using: .utf8)!
 
@@ -360,6 +362,7 @@ private final class ActiveSession {
     var didCaptureStop: (() -> Void)?
     var didStart: (() -> Void)?
     var didFail: ((Error) -> Void)?
+    private lazy var voice = VoiceBridge { [weak self] data in self?.transport.sendDataChannelBinary(data) }
 
     private var connected = false
     private var captureStarted = false
@@ -535,7 +538,13 @@ private final class ActiveSession {
         }
         transport.onDataChannelMessage = { [weak self] data in
             guard let self, !self.closed else { return }
-            if data == Self.pictureReady {
+            if data.first == VoiceBridge.tag {
+                self.voice.play(data)
+            } else if data == Self.voiceOn {
+                self.voice.start()
+            } else if data == Self.voiceOff {
+                self.voice.stop()
+            } else if data == Self.pictureReady {
                 self.capture.viewerHasPicture()
             } else if data == Self.requestKeyframe {
                 self.capture.requestKeyframe()
@@ -553,6 +562,7 @@ private final class ActiveSession {
 
     func shutdown() {
         closed = true
+        voice.stop()
         prepareTask?.cancel()
         prepareTask = nil
         cursorTask?.cancel()

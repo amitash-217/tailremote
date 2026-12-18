@@ -168,9 +168,43 @@ static void on_rtc_datachannel_open(void *userdata, const char *label) {
     }
 }
 
+static void on_voice_mic(const int16_t *samples, size_t count, void *userdata) {
+    tr_session_t *s = (tr_session_t *)userdata;
+    if (!s || !s->rtc || count > 1024) return;
+    uint8_t frame[2 + 1024 * 2];
+    frame[0] = 0xA1;
+    frame[1] = 1;
+    memcpy(frame + 2, samples, count * 2);
+    tailrtc_send_datachannel_binary(s->rtc, frame, 2 + count * 2);
+}
+
 static void on_rtc_datachannel_message(void *userdata, const uint8_t *data, size_t len) {
     tr_session_t *s = (tr_session_t *)userdata;
     if (!s || !data || len == 0) return;
+
+    if (len > 2 && data[0] == 0xA1) {
+        pthread_mutex_lock(&s->media_mu);
+        tr_voice_push(s->voice, data + 2, len - 2);
+        pthread_mutex_unlock(&s->media_mu);
+        return;
+    }
+    if (len == 8 && memcmp(data, "voice-on", 8) == 0) {
+        pthread_mutex_lock(&s->media_mu);
+        if (!s->voice) {
+            s->voice = tr_voice_create(on_voice_mic, s);
+            if (s->voice) tr_voice_start(s->voice);
+        }
+        pthread_mutex_unlock(&s->media_mu);
+        return;
+    }
+    if (len == 9 && memcmp(data, "voice-off", 9) == 0) {
+        pthread_mutex_lock(&s->media_mu);
+        tr_voice_t *voice = s->voice;
+        s->voice = NULL;
+        pthread_mutex_unlock(&s->media_mu);
+        tr_voice_destroy(voice);
+        return;
+    }
 
     /* Plain text control messages */
     if (len == 16 && memcmp(data, "request-keyframe", 16) == 0) {
@@ -223,6 +257,11 @@ void tr_host_teardown_session_resources(tr_session_t *s) {
         tr_audio_destroy(s->audio);
         s->audio = NULL;
     }
+    pthread_mutex_lock(&s->media_mu);
+    tr_voice_t *voice = s->voice;
+    s->voice = NULL;
+    pthread_mutex_unlock(&s->media_mu);
+    tr_voice_destroy(voice);
     pthread_mutex_lock(&s->media_mu);
     tr_capture_t *cap = s->cap;
     s->cap = NULL;

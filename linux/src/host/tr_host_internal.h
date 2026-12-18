@@ -8,6 +8,7 @@
 #include "tr_encoder.h"
 #include "tailhttp/tailhttp.h"
 #include "tr_input.h"
+#include "tr_voice.h"
 #include "tr_json.h"
 #include "tr_omarchy.h"
 #include "tr_tailscale.h"
@@ -57,6 +58,7 @@ typedef struct tr_session {
     tr_capture_t *cap;
     tr_encoder_t *enc;
     tr_audio_t *audio;
+    tr_voice_t *voice;
 
     pthread_mutex_t media_mu;
     atomic_bool force_idr;
