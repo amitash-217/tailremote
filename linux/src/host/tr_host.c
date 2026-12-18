@@ -145,9 +145,9 @@ void tr_host_format_direct_share_url(const char *ip, uint16_t port, const char *
                                      char *out, size_t cap) {
     if (!out || cap == 0) return;
     if (tr_host_is_short_direct_token(token)) {
-        snprintf(out, cap, "http://%s:%u/t/%s", ip, (unsigned)port, token);
+        snprintf(out, cap, "https://%s:%u/t/%s", ip, (unsigned)port, token);
     } else {
-        snprintf(out, cap, "http://%s:%u/?token=%s", ip, (unsigned)port, token);
+        snprintf(out, cap, "https://%s:%u/?token=%s", ip, (unsigned)port, token);
     }
 }
 

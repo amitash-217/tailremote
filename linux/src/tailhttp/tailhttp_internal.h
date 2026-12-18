@@ -1,12 +1,14 @@
 #pragma once
 
 #include "tailhttp.h"
+#include "tailhttp_tls.h"
 
 #include <pthread.h>
 #include <stdatomic.h>
 
 struct tailhttp_conn {
     int fd;
+    void *ssl;
     char peer_ip[64];
     uint8_t *rx_buf;
     size_t rx_len;
@@ -30,6 +32,7 @@ struct tailhttp_server {
     tailhttp_handler_cb on_request;
     tailhttp_is_streaming_cb is_streaming;
     void *userdata;
+    void *tls_ctx;
     pthread_t accept_thread;
     bool started;
     atomic_bool running;

@@ -304,20 +304,20 @@ enum DirectNetwork {
 
     static func shareURL(ip: String, port: UInt16, token: String) -> String {
         if DirectNetworkConfig.isShortToken(token) {
-            return "http://\(ip):\(port)/t/\(token)"
+            return "\(DirectTLS.scheme)://\(ip):\(port)/t/\(token)"
         }
-        return "http://\(ip):\(port)/?token=\(token)"
+        return "\(DirectTLS.scheme)://\(ip):\(port)/?token=\(token)"
     }
 
     static func qrURL(ip: String, port: UInt16, token: String) -> String {
         if DirectNetworkConfig.isShortToken(token) {
-            return "HTTP://\(ip):\(port)/T/\(token)"
+            return "\(DirectTLS.scheme.uppercased())://\(ip):\(port)/T/\(token)"
         }
         return shareURL(ip: ip, port: port, token: token)
     }
 
     static func baseURL(ip: String, port: UInt16) -> String {
-        "http://\(ip):\(port)"
+        "\(DirectTLS.scheme)://\(ip):\(port)"
     }
 
     static func isExcludedIPv4(_ ip: String) -> Bool {

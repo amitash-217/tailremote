@@ -11,7 +11,7 @@ ssize_t tailhttp_recv_interruptible(tailhttp_conn_t *conn, void *buf, size_t len
         return -1;
     }
     for (;;) {
-        ssize_t n = recv(conn->fd, buf, len, MSG_DONTWAIT);
+        ssize_t n = conn->ssl ? tailhttp_tls_read(conn->ssl, buf, len) : recv(conn->fd, buf, len, MSG_DONTWAIT);
         if (n >= 0) return n;
         if (errno == EINTR) continue;
         if (errno != EAGAIN && errno != EWOULDBLOCK) return -1;
@@ -39,7 +39,7 @@ ssize_t tailhttp_recv_interruptible(tailhttp_conn_t *conn, void *buf, size_t len
         if (pfd.revents & (POLLERR | POLLNVAL)) return -1;
         if (pfd.revents & (POLLIN | POLLHUP)) {
             for (;;) {
-                ssize_t n = recv(conn->fd, buf, len, MSG_DONTWAIT);
+                ssize_t n = conn->ssl ? tailhttp_tls_read(conn->ssl, buf, len) : recv(conn->fd, buf, len, MSG_DONTWAIT);
                 if (n >= 0) return n;
                 if (errno == EINTR) continue;
                 if (errno == EAGAIN || errno == EWOULDBLOCK) break;

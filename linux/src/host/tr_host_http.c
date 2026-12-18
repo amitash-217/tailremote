@@ -174,6 +174,8 @@ tailhttp_server_t *tr_host_start_direct_listener(tr_host_t *host, uint16_t port)
     dcfg.on_request = host_on_direct_request;
     dcfg.is_streaming = host_is_streaming;
     dcfg.userdata = host;
+    char tls_dir[512];
+    if (tr_settings_config_dir(tls_dir, sizeof(tls_dir))) dcfg.tls_dir = tls_dir;
     tailhttp_server_t *srv = tailhttp_create(&dcfg);
     if (srv && tailhttp_start(srv) == 0) {
         return srv;
@@ -343,7 +345,8 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
     expected_origin[0] = '\0';
 
     if (is_direct_req) {
-        snprintf(expected_origin, sizeof(expected_origin), "http://%s", host_hdr);
+        snprintf(expected_origin, sizeof(expected_origin), "%s://%s",
+                 tailhttp_conn_is_tls(conn) ? "https" : "http", host_hdr);
     } else if (local) {
         uint16_t bound_port = host->http ? tailhttp_port(host->http) : host->cfg.port;
         snprintf(expected_origin, sizeof(expected_origin), "http://127.0.0.1:%u",

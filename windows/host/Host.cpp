@@ -1,3 +1,5 @@
+#include "TailTls.h"
+#include <cstdlib>
 #include <winsock2.h>
 #include "Host.h"
 #include "HostInternal.h"
@@ -193,6 +195,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             return false;
         }
         registerDirectAuth(*srv, mutex, directCfg, authFailures);
+        if (!test && !options) {
+            const char* tlsEnv = std::getenv("TAILREMOTE_DIRECT_TLS");
+            if ((!tlsEnv || std::string(tlsEnv) != "0") && tls::init()) srv->enableTls(true);
+        }
         registerCommonRoutes(*srv, true);
 
         if (!test && !options) ensureFirewallRules();

@@ -207,7 +207,7 @@ actor HostHTTPServer {
         }
 
         // Start the new listener before stopping the existing one.
-        let newServer = TailHTTPServer(host: "0.0.0.0", port: config.port, reuse: true, pacer: pacer)
+        let newServer = TailHTTPServer(host: "0.0.0.0", port: config.port, reuse: true, pacer: pacer, tlsIdentity: DirectTLS.identity())
         let newTask = Task {
             do { try await newServer.run { request in await self.httpResponseDirect(to: request) } }
             catch is CancellationError { }
@@ -288,7 +288,7 @@ actor HostHTTPServer {
 
         // Direct Network listener is plain HTTP exposed directly on LAN/VPN; never trust
         // client-supplied X-Forwarded-Proto or X-Forwarded-For headers.
-        let origin = "http://" + host
+        let origin = DirectTLS.scheme + "://" + host
         let peerIP = request.clientIP
 
         // Short QR/link bootstrap: GET /T/<token> or /t/<token> sets HttpOnly cookie and redirects to /.

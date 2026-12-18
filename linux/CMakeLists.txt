@@ -70,6 +70,7 @@ add_library(tailhttp STATIC
   src/tailhttp/tailhttp.c
   src/tailhttp/tailhttp_request.c
   src/tailhttp/tailhttp_response.c
+  src/tailhttp/tailhttp_tls.c
 )
 target_include_directories(tailhttp
   PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -85,6 +86,8 @@ target_compile_options(tailhttp PRIVATE
 target_link_options(tailhttp INTERFACE
   $<$<AND:$<CONFIG:Release>,$<C_COMPILER_ID:GNU>>:-flto=auto>
 )
+find_package(OpenSSL 3.0 REQUIRED)
+target_link_libraries(tailhttp PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 target_link_libraries(tailhttp PRIVATE pthread)
 
 set(TR_WOL_SOURCES

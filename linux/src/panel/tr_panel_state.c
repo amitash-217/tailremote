@@ -62,12 +62,12 @@ void tr_panel_update_direct_url_and_qr(tr_panel_state_t *st) {
     const char *addr = st->direct_addrs[st->direct_addr_index];
     char qr_target[300];
     if (is_short_direct_token(st->direct_token)) {
-        snprintf(st->direct_url, sizeof(st->direct_url), "http://%s:%u/t/%s",
+        snprintf(st->direct_url, sizeof(st->direct_url), "https://%s:%u/t/%s",
                  addr, (unsigned)st->direct_port, st->direct_token);
-        snprintf(qr_target, sizeof(qr_target), "HTTP://%s:%u/T/%s",
+        snprintf(qr_target, sizeof(qr_target), "HTTPS://%s:%u/T/%s",
                  addr, (unsigned)st->direct_port, st->direct_token);
     } else {
-        snprintf(st->direct_url, sizeof(st->direct_url), "http://%s:%u/?token=%s",
+        snprintf(st->direct_url, sizeof(st->direct_url), "https://%s:%u/?token=%s",
                  addr, (unsigned)st->direct_port, st->direct_token);
         snprintf(qr_target, sizeof(qr_target), "%s", st->direct_url);
     }

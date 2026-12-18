@@ -2,6 +2,7 @@ import CTailRTC
 import Darwin
 import Foundation
 import Network
+import Security
 import os
 
 /// Dynamic congestion-aware token-bucket pacer for bulk HTTP file transfers.
@@ -156,6 +157,7 @@ actor TailHTTPServer {
     private let reuse: Bool
     private let timeout: TimeInterval
     private let pacer: HTTPTransferPacer
+    private let tlsIdentity: sec_identity_t?
     private var listener: NWListener?
     private var startup: Result<Void, Error>?
     private var waiters: [CheckedContinuation<Void, Error>] = []
@@ -166,7 +168,8 @@ actor TailHTTPServer {
     private var transfers: [UUID: Task<Void, Never>] = [:]
     private(set) var listeningPort: UInt16?
 
-    init(host: String, port: UInt16, reuse: Bool = false, timeout: TimeInterval = 300, pacer: HTTPTransferPacer = .shared) {
+    init(host: String, port: UInt16, reuse: Bool = false, timeout: TimeInterval = 300, pacer: HTTPTransferPacer = .shared, tlsIdentity: sec_identity_t? = nil) {
+        self.tlsIdentity = tlsIdentity
         self.host = host; self.port = port; self.reuse = reuse; self.timeout = timeout; self.pacer = pacer
     }
     func waitUntilListening() async throws {
@@ -175,7 +178,15 @@ actor TailHTTPServer {
     }
     func run(handler: @escaping Handler) async throws {
         do {
-            let parameters = NWParameters.tcp
+            let parameters: NWParameters
+            if let tlsIdentity {
+                let tls = NWProtocolTLS.Options()
+                sec_protocol_options_set_local_identity(tls.securityProtocolOptions, tlsIdentity)
+                sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv12)
+                parameters = NWParameters(tls: tls)
+            } else {
+                parameters = NWParameters.tcp
+            }
             parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!)
             parameters.allowLocalEndpointReuse = reuse
             let listener = try NWListener(using: parameters)

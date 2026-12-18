@@ -1,4 +1,5 @@
 #include "TailHTTP.h"
+#include "TailTls.h"
 #include "WinFs.h"
 #include <ws2tcpip.h>
 #include <algorithm>
@@ -60,6 +61,7 @@ bool decode(View input, std::string& out, bool query) {
 }
 bool writeAll(SOCKET socket, View data) {
     while (!data.empty()) {
+        if (tls::isTls(socket)) return tls::sendAll(socket, data.data(), data.size());
         int n = send(socket, data.data(), int(std::min<size_t>(65536, data.size())), 0);
         if (n <= 0) return false;
         data.remove_prefix(n);
@@ -85,7 +87,7 @@ struct Input {
             if (rem == 0) rem = 1;
             setRecvTimeout(rem);
         }
-        int n = recv(socket, buffer.data(), int(buffer.size()), 0);
+        int n = tls::recv(socket, buffer.data(), int(buffer.size()));
         if (n <= 0) return false;
         pending = View(buffer.data(), n);
         return true;
@@ -423,11 +425,17 @@ bool Server::staticFile(const std::string& path, Response& res) const {
 }
 
 void Server::serve(SOCKET s, std::string peer, int port) {
+    bool viaTls = false;
+    if (tls_ && tls::looksLikeTls(s)) {
+        if (!tls::accept(s)) return;
+        viaTls = true;
+    }
     Input input{s, {}, {}};
     for (;;) {
         Request req;
         req.remote_addr = peer;
         req.remote_port = port;
+        req.tls = viaTls;
         Response res;
         res.stopFlag = &stopping_;
         int status = headers(input, req);
@@ -534,6 +542,7 @@ void Server::listen_after_bind() {
                              port, sizeof(port), NI_NUMERICHOST | NI_NUMERICSERV))
                 serve(s, host, std::atoi(port));
             std::lock_guard finished(mutex);
+            tls::forget(s);
             closesocket(s);
             std::erase(workers, s);
             done.notify_all();

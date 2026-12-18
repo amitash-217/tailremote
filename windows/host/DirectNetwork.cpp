@@ -1,3 +1,4 @@
+#include "TailTls.h"
 #include "DirectNetwork.h"
 #include "I18n.h"
 #include "SettingsStore.h"
@@ -262,19 +263,19 @@ std::string resolveDirectHostIP(const std::string& hostHeader, const std::string
 }
 
 std::string directBaseURL(const std::string& ip, uint16_t port) {
-    return "http://" + ip + ":" + std::to_string(port);
+    return std::string(tls::enabled() ? "https://" : "http://") + ip + ":" + std::to_string(port);
 }
 
 std::string directShareURL(const std::string& ip, uint16_t port, const std::string& token) {
     if (isShortDirectToken(token)) {
-        return "http://" + ip + ":" + std::to_string(port) + "/t/" + token;
+        return directBaseURL(ip, port) + "/t/" + token;
     }
-    return "http://" + ip + ":" + std::to_string(port) + "/?token=" + token;
+    return directBaseURL(ip, port) + "/?token=" + token;
 }
 
 std::string directQRURL(const std::string& ip, uint16_t port, const std::string& token) {
     if (isShortDirectToken(token)) {
-        return "HTTP://" + ip + ":" + std::to_string(port) + "/T/" + token;
+        return std::string(tls::enabled() ? "HTTPS://" : "HTTP://") + ip + ":" + std::to_string(port) + "/T/" + token;
     }
     return directShareURL(ip, port, token);
 }

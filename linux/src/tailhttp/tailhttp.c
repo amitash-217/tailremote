@@ -60,6 +60,16 @@ static void *conn_worker(void *arg) {
     int nodelay = 1;
     setsockopt(conn->fd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
 
+    if (srv->tls_ctx) {
+        unsigned char first = 0;
+        ssize_t pk = recv(conn->fd, &first, 1, MSG_PEEK);
+        if (pk <= 0) goto done;
+        if (first == 0x16) { /* TLS ClientHello */
+            conn->ssl = tailhttp_tls_accept(srv->tls_ctx, conn->fd);
+            if (!conn->ssl) goto done;
+        }
+    }
+
     int req_count = 0;
     while (atomic_load_explicit(&srv->running, memory_order_relaxed)) {
         if (conn->rx_pos >= conn->rx_len) {
@@ -133,6 +143,8 @@ static void *conn_worker(void *arg) {
     if (!conn->body_complete && conn->response_sent && !conn->send_failed) {
         shutdown(conn->fd, SHUT_WR);
     }
+done:
+    if (conn->ssl) tailhttp_tls_free(conn->ssl);
     close(conn->fd);
     free(conn->rx_buf);
     free(conn);
@@ -224,6 +236,7 @@ tailhttp_server_t *tailhttp_create(const tailhttp_config_t *cfg) {
     srv->on_request = cfg->on_request;
     srv->is_streaming = cfg->is_streaming;
     srv->userdata = cfg->userdata;
+    if (cfg->tls_dir && cfg->tls_dir[0]) srv->tls_ctx = tailhttp_tls_ctx_create(cfg->tls_dir);
     atomic_init(&srv->running, false);
     atomic_init(&srv->active_conns, 0);
     return srv;
@@ -311,7 +324,12 @@ void tailhttp_stop(tailhttp_server_t *srv) {
 void tailhttp_destroy(tailhttp_server_t *srv) {
     if (!srv) return;
     tailhttp_stop(srv);
+    tailhttp_tls_ctx_destroy(srv->tls_ctx);
     free(srv);
+}
+
+bool tailhttp_conn_is_tls(const tailhttp_conn_t *conn) {
+    return conn && conn->ssl != NULL;
 }
 
 uint16_t tailhttp_port(const tailhttp_server_t *srv) {

@@ -35,6 +35,7 @@ using Fields = tv::FlatMap<std::string, std::string>;
 struct Request {
     std::string method, path, segment, body, remote_addr;
     int remote_port{};
+    bool tls{};
     uint64_t contentLength{};
     Fields headers, params;
     bool has_header(std::string_view key) const;
@@ -75,6 +76,7 @@ public:
     bool bind_to_port(const char* address, int port) { return bind(address, port) > 0; }
     void listen_after_bind();
     void stop();
+    void enableTls(bool on) { tls_ = on; }
 private:
     struct Route { std::string method, path; Handler handler; StreamHandler stream; };
     int bind(const char*, int);
@@ -84,6 +86,7 @@ private:
     std::vector<Route> routes;
     PreRoute pre;
     bool wsaOk_ = false;
+    bool tls_ = false;
     SOCKET listener = INVALID_SOCKET;
     std::atomic<bool> stopping_{false};
     std::mutex mutex;

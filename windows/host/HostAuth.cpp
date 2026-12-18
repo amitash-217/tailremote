@@ -287,8 +287,8 @@ void registerDirectAuth(http::Server& srv, std::mutex& mutex, const DirectConfig
             replyError(res, "Direct connection required.", 403);
             return http::Server::HandlerResponse::Handled;
         }
-        const bool isHTTPS = false;
-        const std::string origin = "http://" + host;
+        const bool isHTTPS = r.tls;
+        const std::string origin = (r.tls ? "https://" : "http://") + host;
         const std::string peer = directPeerIP(r);
 
         if (r.method == "GET" && (r.path.starts_with("/T/") || r.path.starts_with("/t/"))) {

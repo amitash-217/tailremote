@@ -43,6 +43,7 @@ typedef struct {
     tailhttp_handler_cb on_request;
     tailhttp_is_streaming_cb is_streaming;
     void *userdata;
+    const char *tls_dir; /* when set, the port also accepts TLS (sniffed per connection) */
 } tailhttp_config_t;
 
 tailhttp_server_t *tailhttp_create(const tailhttp_config_t *cfg);
@@ -50,6 +51,7 @@ int tailhttp_start(tailhttp_server_t *srv);
 void tailhttp_stop(tailhttp_server_t *srv);
 void tailhttp_destroy(tailhttp_server_t *srv);
 uint16_t tailhttp_port(const tailhttp_server_t *srv);
+bool tailhttp_conn_is_tls(const tailhttp_conn_t *conn);
 
 const char *tailhttp_header(const tailhttp_req_t *req, const char *name);
 bool tailhttp_query_param(const tailhttp_req_t *req, const char *key, char *out, size_t out_cap);
